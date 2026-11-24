@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconocedor de dígitos</title>
+<link rel="stylesheet" href="estilos.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 16h3l2-7 4 16 4-20 4 18 3-7h4' fill='none' stroke='%237a1e48' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="barra">
+  <div class="marca">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16h3l2-7 4 16 4-20 4 18 3-7h4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Reconocedor de dígitos</h1>
+  </div>
+  <nav class="pestanas" role="tablist" aria-label="Secciones">
+    <button class="pestana" role="tab" id="tab-reconocer" aria-controls="vista-reconocer" aria-selected="true" data-vista="reconocer">Reconocer</button>
+    <button class="pestana" role="tab" id="tab-pruebas" aria-controls="vista-pruebas" aria-selected="false" data-vista="pruebas">Mis pruebas</button>
+    <button class="pestana" role="tab" id="tab-resultados" aria-controls="vista-resultados" aria-selected="false" data-vista="resultados">Resultados</button>
+    <button class="pestana" role="tab" id="tab-corpus" aria-controls="vista-corpus" aria-selected="false" data-vista="corpus">Corpus y entrenamiento</button>
+  </nav>
+  <label class="selector-modelos">Modelos
+    <select id="modelos" aria-describedby="vocabulario"></select>
+  </label>
+</header>
+
+<main>
+<!-- ============================================================ RECONOCER -->
+<section class="vista" id="vista-reconocer" role="tabpanel" aria-labelledby="tab-reconocer">
+  <div class="reconocer">
+    <aside class="entrada panel">
+      <div class="bloque-entrada">
+        <h3>Grabar con el micrófono</h3>
+        <div class="grabadora" id="grab-reconocer"></div>
+      </div>
+      <div class="bloque-entrada">
+        <h3>Abrir un archivo</h3>
+        <label class="zona-archivo" id="zona-archivo">
+          <input type="file" id="archivo" accept=".wav,audio/*">
+          <strong>Elegir archivo o arrastrarlo aquí</strong>
+          <span class="pequeno">WAV directo; M4A, MP3 u OGG del celular se convierten a WAV aquí mismo</span>
+        </label>
+      </div>
+      <div class="bloque-entrada">
+        <h3>Tomar un audio del corpus</h3>
+        <div class="selector-corpus">
+          <select id="sc-corpus" aria-label="Corpus"></select>
+          <select id="sc-particion" aria-label="Partición"></select>
+          <select id="sc-voz" aria-label="Voz"></select>
+          <select id="sc-palabra" aria-label="Palabra"></select>
+          <select id="sc-toma" aria-label="Toma"></select>
+          <button class="boton" id="sc-analizar">Analizar toma</button>
+        </div>
+        <div class="ejemplos" id="ejemplos"></div>
+      </div>
+    </aside>
+
+    <section class="resultado panel" id="resultado" aria-live="polite" style="padding:0">
+      <div class="vacio" id="resultado-vacio">
+        <svg width="64" height="64" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16h3l2-7 4 16 4-20 4 18 3-7h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>Todavía no hay audio</h3>
+        <p>Graba un dígito en inglés, abre un archivo o elige una toma del corpus.<br>Aquí verás qué palabra elige cada modelo.</p>
+      </div>
+      <div id="resultado-lleno" hidden>
+        <div class="veredicto" id="veredicto"></div>
+        <div class="lectura">
+          <p class="mensaje" id="mensaje"></p>
+          <div id="avisos" class="fila" style="flex-direction:column;align-items:stretch;gap:6px"></div>
+          <audio id="reproductor" controls preload="auto"></audio>
+          <div class="fila" style="justify-content:space-between">
+            <dl class="datos-toma" id="datos-toma"></dl>
+            <label class="dicha">Palabra dicha <select id="dicha"></select></label>
+          </div>
+        </div>
+        <div style="height:22px"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="puntajes" id="puntajes" hidden>
+    <section class="panel es-hmm">
+      <h3>Puntajes del HMM</h3>
+      <p class="explica" id="explica-hmm"></p>
+      <ul class="barras" id="barras-hmm"></ul>
+    </section>
+    <section class="panel es-svm">
+      <h3>Votos de la SVM</h3>
+      <p class="explica" id="explica-svm"></p>
+      <ul class="barras" id="barras-svm"></ul>
+    </section>
+  </div>
+
+  <section class="panel cadena" id="cadena" hidden>
+    <header>
+      <h3>Cómo se procesó la toma</h3>
+      <p>Las mismas etapas que ejecuta <code>voz.py</code>: la señal se recorta por energía, se resume en bandas Mel y se convierte en coeficientes MFCC que leen los dos modelos.</p>
+    </header>
+    <div class="etapa">
+      <span class="paso">1</span>
+      <div>
+        <h4>Señal a 16 kHz y recorte por energía</h4>
+        <p class="explica">La zona clara es el tramo que se conserva: las tramas con al menos 5.5 % de la energía máxima, más 40 ms de margen a cada lado.</p>
+        <canvas class="lienzo" id="lienzo-onda" height="120" style="height:120px"></canvas>
+      </div>
+    </div>
+    <div class="etapa">
+      <span class="paso">2</span>
+      <div>
+        <h4>Energía en 26 bandas Mel y alineación del HMM</h4>
+        <p class="explica" id="explica-alineacion"></p>
+        <canvas class="lienzo" id="lienzo-mel" height="250" style="height:250px"></canvas>
+        <div class="leyenda-escala"><span>menos energía</span><span class="rampa" id="rampa-mel"></span><span>más energía</span></div>
+      </div>
+    </div>
+    <div class="etapa">
+      <span class="paso">3</span>
+      <div>
+        <h4>MFCC 1 a 13 por trama</h4>
+        <p class="explica">Cada columna es un vector de 13 coeficientes cada 10 ms. El HMM recorre la secuencia completa; la SVM la resume en la media y la desviación de cada tercio (78 valores).</p>
+        <canvas class="lienzo" id="lienzo-mfcc" height="170" style="height:170px"></canvas>
+        <div class="leyenda-escala"><span>negativo</span><span class="rampa" id="rampa-mfcc"></span><span>positivo</span></div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============================================================ MIS PRUEBAS -->
+<section class="vista" id="vista-pruebas" role="tabpanel" aria-labelledby="tab-pruebas" hidden>
+  <div class="encabezado-vista">
+    <div>
+      <h2>Mis pruebas</h2>
+      <p>Graba cada dígito con tu voz, escucha la toma y decide si es válida antes de guardarla. La predicción aparece después de guardar, así el criterio de calidad no depende del resultado. Las tomas quedan en <code>mis_audios/</code> y la tabla en <code>mis_pruebas.csv</code>.</p>
+    </div>
+    <div class="resumen-pruebas" id="resumen-pruebas"></div>
+  </div>
+  <div class="mis-pruebas">
+    <section class="panel toma-actual">
+      <label class="campo"><span>Palabra que vas a decir</span><select id="mp-palabra"></select></label>
+      <div class="grabadora" id="grab-pruebas"></div>
+      <label class="boton discreto chico" style="justify-self:start;position:relative">
+        <input type="file" id="mp-archivo" accept=".wav,audio/*" style="position:absolute;opacity:0;width:1px;height:1px">
+        Usar un archivo del celular en lugar de grabar
+      </label>
+      <div class="vista-previa" id="mp-previa" hidden>
+        <audio id="mp-audio" controls></audio>
+        <div class="chips" id="mp-chips"></div>
+        <label class="campo"><span>Observación (opcional)</span><input type="text" id="mp-observacion" placeholder="Ej. ruido de fondo, micrófono de la laptop"></label>
+        <div class="fila">
+          <button class="boton principal" id="mp-guardar">Guardar y reconocer</button>
+          <button class="boton" id="mp-repetir">Descartar</button>
+        </div>
+      </div>
+      <div class="ultimo" id="mp-ultimo" hidden></div>
+    </section>
+    <section class="panel">
+      <div class="tabla-desplazable">
+        <table>
+          <thead><tr><th>Palabra</th><th>Archivo</th><th></th><th class="es-hmm">HMM</th><th class="es-svm">SVM</th><th>Observación</th><th></th></tr></thead>
+          <tbody id="mp-tabla"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ============================================================ RESULTADOS -->
+<section class="vista" id="vista-resultados" role="tabpanel" aria-labelledby="tab-resultados" hidden>
+  <div class="encabezado-vista">
+    <div>
+      <h2>Resultados de la evaluación</h2>
+      <p id="res-descripcion">Aciertos de cada modelo sobre las voces reservadas para prueba, leídos de <code>metricas.json</code>, <code>predicciones.csv</code> y las matrices de confusión.</p>
+    </div>
+    <label class="campo"><span>Carpeta</span><select id="res-carpeta"></select></label>
+  </div>
+  <div id="res-contenido" class="vista"></div>
+</section>
+
+<!-- ============================================================ CORPUS -->
+<section class="vista" id="vista-corpus" role="tabpanel" aria-labelledby="tab-corpus" hidden>
+  <div class="encabezado-vista">
+    <div>
+      <h2>Corpus y entrenamiento</h2>
+      <p>Graba un corpus propio con la estructura <code>corpus/partición/voz/palabra/NN.wav</code> y entrena los dos modelos desde cero con el mismo código de <code>voz.py</code>. El corpus original de <code>datos/</code> no se modifica.</p>
+    </div>
+  </div>
+  <div class="corpus-vista">
+    <section class="panel" style="display:grid;gap:18px">
+      <h3>Grabar tomas</h3>
+      <div class="formulario">
+        <label class="campo ancho"><span>Corpus</span><select id="cg-corpus"></select></label>
+        <label class="campo ancho" id="cg-nuevo-campo"><span>Nombre del corpus nuevo</span><input type="text" id="cg-nuevo" value="datos_es"></label>
+        <label class="campo"><span>Voz (identificador)</span><input type="text" id="cg-voz" value="p01"></label>
+        <div class="campo"><span>Partición</span>
+          <div class="radios">
+            <label><input type="radio" name="cg-particion" value="entrenamiento" checked> entrenamiento</label>
+            <label><input type="radio" name="cg-particion" value="prueba"> prueba</label>
+          </div>
+        </div>
+        <label class="campo ancho" id="cg-vocab-campo"><span>Vocabulario</span>
+          <select id="cg-vocab">
+            <option value="es">Español: cero a nueve</option>
+            <option value="en">Inglés: zero a nine</option>
+          </select>
+        </label>
+      </div>
+      <div class="consigna">
+        <span class="texto-2" id="cg-ronda"></span>
+        <span class="di" id="cg-di"></span>
+        <div class="pips" id="cg-pips" aria-hidden="true"></div>
+      </div>
+      <div class="grabadora" id="grab-corpus"></div>
+      <div class="vista-previa" id="cg-previa" hidden>
+        <audio id="cg-audio" controls></audio>
+        <div class="chips" id="cg-chips"></div>
+        <div class="fila">
+          <button class="boton principal" id="cg-guardar">Guardar toma</button>
+          <button class="boton" id="cg-repetir">Descartar</button>
+        </div>
+      </div>
+      <div class="fila"><button class="boton discreto chico" id="cg-saltar">Saltar esta palabra</button></div>
+    </section>
+    <div style="display:grid;gap:28px">
+      <section class="panel">
+        <div class="fila" style="justify-content:space-between">
+          <h3 id="cg-titulo-conteo">Tomas por voz y palabra</h3>
+        </div>
+        <div class="tabla-desplazable" id="cg-conteo"></div>
+        <div id="cg-estado"></div>
+      </section>
+      <section class="panel" style="display:grid;gap:16px">
+        <h3>Entrenar y evaluar</h3>
+        <p class="texto-2" style="margin-top:-10px">Ejecuta <code>voz.py experimentar</code>: extrae los MFCC, entrena el HMM y la SVM con la partición de entrenamiento y evalúa con la de prueba.</p>
+        <div class="formulario">
+          <label class="campo"><span>Corpus</span><select id="en-datos"></select></label>
+          <label class="campo"><span>Carpeta de resultados</span><input type="text" id="en-salida" value="resultados_repetidos"></label>
+          <label class="fila ancho pequeno" style="gap:8px"><input type="checkbox" id="en-reemplazar"> Reemplazar la carpeta si ya existe</label>
+        </div>
+        <div class="fila"><button class="boton principal" id="en-iniciar">Entrenar y evaluar</button><span class="texto-2 pequeno" id="en-tiempo"></span></div>
+        <div class="progreso" id="en-progreso" hidden><span></span></div>
+        <pre class="registro" id="en-log" hidden></pre>
+        <div id="en-fin"></div>
+      </section>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="tooltip" id="tooltip" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

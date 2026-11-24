@@ -1,0 +1,11 @@
+archivo,referencia,prediccion_HMM,prediccion_SVM,observacion
+zero_01.wav,zero,,,
+one_01.wav,one,,,
+two_01.wav,two,,,
+three_01.wav,three,,,
+four_01.wav,four,,,
+five_01.wav,five,,,
+six_01.wav,six,,,
+seven_01.wav,seven,,,
+eight_01.wav,eight,,,
+nine_01.wav,nine,,,

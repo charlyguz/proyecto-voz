@@ -1,0 +1,12 @@
+# Entornos y cachés
+.venv/
+venv/
+__pycache__/
+*.pyc
+tmp*/
+# Corpus sintéticos: pesan ~340 MB y se regeneran con generar_corpus_tts.py
+datos_es_tts/
+datos_en_tts/
+datos_*_mezcla/
+# Grabaciones personales de pruebas (agréguenlas a mano si quieren compartirlas)
+mis_audios/

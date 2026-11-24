@@ -1,0 +1,29 @@
+# Herramientas de asistentes y editores
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.cursor/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Archivos pesados o temporales
+*.zip
+*.zip.part*
+_partes/
+tmp*/
+
+# Corpus sinteticos (~340 MB): se regeneran con generar_corpus_tts.py
+Reconocimiento_de_voz/datos_es_tts/
+Reconocimiento_de_voz/datos_en_tts/
+Reconocimiento_de_voz/datos_*_mezcla/
+
+# Grabaciones de prueba personales
+Reconocimiento_de_voz/mis_audios/
