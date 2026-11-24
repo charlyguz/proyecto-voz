@@ -78,6 +78,17 @@ def extraer(archivo, detalle=False):
         raise ValueError("Señal demasiado breve tras el recorte.")
     return (audio, logmel, mfcc) if detalle else mfcc
 
+def cmvn(secuencia):
+    """Normalización de media y varianza por grabación (CMVN).
+
+    A cada coeficiente se le resta su media y se divide entre su desviación a lo largo
+    de la grabación. Así se cancela buena parte de lo que es propio del micrófono y de
+    la voz (un timbre más grave o un canal distinto desplazan los MFCC de forma casi
+    constante) y queda la forma en que cambian a lo largo de la palabra.
+    Se aplica solo a los modelos secuenciales (HMM y HMM-GMM).
+    """
+    return (secuencia - secuencia.mean(axis=0)) / (secuencia.std(axis=0) + 1e-8)
+
 def resumen(secuencia):
     # Tres tercios distinguen inicio, núcleo y terminación de cada palabra.
     return np.concatenate([v for tramo in np.array_split(secuencia, 3)

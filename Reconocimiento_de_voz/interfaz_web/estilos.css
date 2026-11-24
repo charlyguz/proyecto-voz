@@ -19,6 +19,8 @@
   --hmm: #2a78d6;
   --svm: #eb6834;
   --hmm-suave: #e3eefb;
+  --gmm: #1f8a6f;
+  --mlp: #7a4cc2;
   --svm-suave: #fdebe2;
   --bien: #006300;
   --bien-fondo: #e5f3e5;
@@ -47,6 +49,8 @@
     --hmm: #3987e5;
     --svm: #d95926;
     --hmm-suave: #1d2c40;
+    --gmm: #2fa387;
+    --mlp: #9466d1;
     --svm-suave: #3a2519;
     --bien: #4cc24c;
     --bien-fondo: #17301a;
@@ -189,6 +193,8 @@ kbd { font-family: var(--sans); font-size: 0.78rem; border: 1px solid var(--line
 .voto .modelo { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .voto .modelo::before { content: ""; width: 14px; height: 4px; border-radius: 2px; background: var(--color-modelo); }
 .voto .modelo small { font-weight: 400; color: var(--tinta-3); }
+.veredicto.muchos .voto .modelo small { display: none; }
+.veredicto.muchos .voto { padding: 6px 16px 20px; }
 .voto .cifra { font-family: var(--cond); font-weight: 600; font-size: clamp(5.5rem, 11vw, 9.5rem); line-height: 0.95; letter-spacing: -0.02em; margin-top: 4px; }
 .voto .cifra.palabra-larga { font-size: clamp(3rem, 6vw, 5rem); line-height: 1.1; padding: 1.2rem 0; }
 .voto .nombre { font-size: 1.35rem; font-weight: 500; }
@@ -372,3 +378,5 @@ td input[type="text"] { height: 30px; width: 100%; min-width: 140px; }
 
 .es-hmm { --color-modelo: var(--hmm); }
 .es-svm { --color-modelo: var(--svm); }
+.es-gmm { --color-modelo: var(--gmm); }
+.es-mlp { --color-modelo: var(--mlp); }

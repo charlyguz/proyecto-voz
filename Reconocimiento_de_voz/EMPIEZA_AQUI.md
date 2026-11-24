@@ -21,7 +21,7 @@ Deja abierta la ventana negra mientras la usas; ciérrala con Ctrl+C. La primera
 
 El selector **Modelos** (arriba a la derecha) elige qué `modelos.joblib` se usa para reconocer, por ejemplo `resultados` (inglés) o `resultados_es` si entrenaste un corpus en español.
 
-Para la exposición, la pestaña Reconocer con los dos ejemplos de la izquierda («seven» y el desacuerdo en «six») cubre el minuto 3:00–4:00 de la sección 6. En «six», elige *six* en los puntajes del HMM para comparar su alineación con la de *five*.
+Para la exposición, la pestaña Reconocer con los dos ejemplos de la izquierda («seven» y el desacuerdo en «nine») cubre el minuto 3:00–4:00 de la sección 6. En «nine», elige *nine* y luego *five* en los puntajes del HMM para comparar sus alineaciones.
 
 ## 2. Primera ejecución en la PC (terminal)
 
@@ -44,14 +44,14 @@ python -m pip install -r requirements.txt
 python voz.py reconocer datos/prueba/theo/seven/0.wav
 ```
 
-En los pasos siguientes, donde diga `python`, usa `.\.venv\Scripts\python.exe` en Windows o el `python` del entorno activado en macOS/Linux. Para el ejemplo anterior, la salida verificada es `HMM: seven` y `SVM: seven`. Los modelos incluidos proceden del código y del corpus del paquete. Para reconstruirlos y conservar los archivos originales:
+En los pasos siguientes, donde diga `python`, usa `.\.venv\Scripts\python.exe` en Windows o el `python` del entorno activado en macOS/Linux. Para el ejemplo anterior, la salida verificada es `seven` en HMM, HMM_GMM y SVM, y `six` en la MLP. Los modelos incluidos proceden del código y del corpus del paquete. Para reconstruirlos y conservar los archivos originales:
 
 ```sh
 python voz.py experimentar --datos datos --salida resultados_repetidos
-python voz.py reconocer datos/prueba/lucas/six/10.wav --modelos resultados_repetidos/modelos.joblib
+python voz.py reconocer datos/prueba/lucas/nine/10.wav --modelos resultados_repetidos/modelos.joblib
 ```
 
-Este segundo WAV contiene “six”. El HMM predice “five” y la SVM predice “six”. Escucha la grabación, compara las dos salidas y busca su fila en predicciones.csv. Ya forma parte del conjunto de prueba.
+Este segundo WAV contiene “nine”. Los dos HMM predicen “nine”; la SVM y la MLP predicen “five”. Escucha la grabación, compara las dos salidas y busca su fila en predicciones.csv. Ya forma parte del conjunto de prueba.
 
 ## 3. Grabar tu voz para una demostración
 
@@ -60,7 +60,7 @@ Este segundo WAV contiene “six”. El HMM predice “five” y la SVM predice 
 1. En la PC instala el complemento con `python -m pip install sounddevice`. Permite a la terminal el uso del micrófono. Si tu sistema Linux pide PortAudio, instala el paquete de tu distribución o usa la opción del celular.
 2. Ejecuta `python grabar.py mis_audios/seven_01.wav`. Pulsa Enter y espera a que aparezca HABLA. Di “seven” una sola vez, a volumen normal y a unos 15–20 cm. El programa captura 2.5 segundos y guarda un WAV mono a 16 kHz.
 3. Reproduce el archivo. Debes oír el inicio y el final de la palabra. Si se cortó o saturó, vuelve a grabar con un nombre nuevo. Conserva también las predicciones equivocadas de las tomas válidas.
-4. Ejecuta `python voz.py reconocer mis_audios/seven_01.wav`. Anota ambas salidas en **mis_pruebas.csv**. Repite con zero, one, two, three, four, five, six, seven, eight y nine, en cualquier orden. Cuenta por separado los aciertos de cada modelo y divide entre diez. Informa cuántas tomas y cuántas personas participaron.
+4. Ejecuta `python voz.py reconocer mis_audios/seven_01.wav`. Anota las salidas en **mis_pruebas.csv**. Repite con zero, one, two, three, four, five, six, seven, eight y nine, en cualquier orden. Cuenta por separado los aciertos de cada modelo y divide entre diez. Informa cuántas tomas y cuántas personas participaron.
 5. Para la exposición, guarda una captura de la terminal con el comando y la salida, y un WAV que puedas reproducir. Con una sola voz, el resultado describe tu caso.
 
 **Con tu celular.** Usa Notas de Voz o cualquier grabadora, crea un archivo por palabra, compártelo a tu PC y conserva el original. Si el archivo es M4A, puedes abrirlo en un editor local que admita el formato y exportar audio WAV PCM de 16 bits o utilizar FFmpeg si está instalado:
@@ -95,11 +95,11 @@ Sustituye demostracion_es.wav por una toma nueva. Si entregas la versión españ
 | acustica.py | Conversión, recorte, reducción de ruido y cálculo de los MFCC. |
 | interfaz.py e interfaz_web/ | Interfaz en el navegador (sección 1). Solo escucha en 127.0.0.1. |
 | iniciar_interfaz.bat / .sh | Preparan el entorno la primera vez y abren la interfaz. |
-| modelos.py | Estimación de los HMM y búsqueda del camino de Viterbi. |
-| voz.py | Entrenamiento de ambos modelos, evaluación e inferencia por archivo. |
+| modelos.py | Estimación de los HMM (1 gaussiana y mezclas GMM) y búsqueda del camino de Viterbi. |
+| voz.py | Entrenamiento de los cuatro modelos, evaluación e inferencia por archivo. |
 | grabar.py | Captura opcional con el micrófono de la PC. |
 | datos/ | Audios humanos de FSDD ya organizados por partición, hablante y palabra. |
-| resultados/modelos.joblib | Dos modelos entrenados con el conjunto de entrenamiento incluido. |
+| resultados/modelos.joblib | Los cuatro modelos (HMM, HMM-GMM, SVM y MLP) entrenados con el corpus incluido. `resultados_en_mezcla/` trae el mejor entrenamiento (humano + sintético). |
 | resultados/metricas.json | Valores exactos de aciertos, sustituciones y tasas. |
 | resultados/predicciones.csv | Las 1,000 palabras de referencia y la salida de cada sistema. |
 | resultados/confusion_HMM.csv y confusion_SVM.csv | Filas reales, columnas predichas, con sus etiquetas. |
@@ -112,7 +112,7 @@ Sustituye demostracion_es.wav por una toma nueva. Si entregas la versión españ
 - **0:40–1:30.** Sigue la figura del informe. La onda se divide en tramas cortas. El banco Mel agrupa la energía en bandas y los MFCC resumen cómo se reparte. Una palabra completa deja una secuencia de vectores.
 - **1:30–2:15.** Explica la comparación. El HMM alinea cinco estados en orden y permite alargar una etapa. La SVM resume tres tercios de la palabra y aprende una frontera entre clases.
 - **2:15–3:00.** Da los conteos antes que los porcentajes. Las dos voces de prueba nunca se usaron para ajustar los modelos. Explica por qué, con una palabra por archivo, cada error equivale a una sustitución.
-- **3:00–4:00.** Ejecuta el ejemplo de “seven”, muestra el desacuerdo real en “six” y, si grabaste una toma, pruébala en directo. Cierra con qué experimento harías para investigar la diferencia entre voces.
+- **3:00–4:00.** Ejecuta el ejemplo de “seven”, muestra el desacuerdo real en “nine” y, si grabaste una toma, pruébala en directo. Cierra con qué experimento harías para investigar la diferencia entre voces.
 
 **Antes de entregar:** completa la portada, abre el informe editable y expórtalo de nuevo a PDF si hiciste cambios. Ejecuta al menos el ejemplo en la PC de la exposición y comprueba que tú puedes explicar un acierto y un error. El documento de la materia considera opcional la presentación de diapositivas.
 

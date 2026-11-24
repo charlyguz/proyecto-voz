@@ -155,7 +155,7 @@
     <section class="panel">
       <div class="tabla-desplazable">
         <table>
-          <thead><tr><th>Palabra</th><th>Archivo</th><th></th><th class="es-hmm">HMM</th><th class="es-svm">SVM</th><th>Observación</th><th></th></tr></thead>
+          <thead><tr id="mp-cabecera"><th>Palabra</th><th>Archivo</th><th></th><th class="es-hmm">HMM</th><th class="es-svm">SVM</th><th>Observación</th><th></th></tr></thead>
           <tbody id="mp-tabla"></tbody>
         </table>
       </div>
@@ -229,7 +229,7 @@
       </section>
       <section class="panel" style="display:grid;gap:16px">
         <h3>Entrenar y evaluar</h3>
-        <p class="texto-2" style="margin-top:-10px">Ejecuta <code>voz.py experimentar</code>: extrae los MFCC, entrena el HMM y la SVM con la partición de entrenamiento y evalúa con la de prueba.</p>
+        <p class="texto-2" style="margin-top:-10px">Ejecuta <code>voz.py experimentar</code>: extrae los MFCC, entrena el HMM, el HMM-GMM, la SVM y la MLP con la partición de entrenamiento y evalúa con la de prueba.</p>
         <div class="formulario">
           <label class="campo"><span>Corpus</span><select id="en-datos"></select></label>
           <label class="campo"><span>Carpeta de resultados</span><input type="text" id="en-salida" value="resultados_repetidos"></label>

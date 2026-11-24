@@ -21,9 +21,20 @@ const VOCABULARIOS = {
   en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
 };
 const ordenDigitos = (a, b) => (DIGITOS[a] ?? 99) - (DIGITOS[b] ?? 99) || a.localeCompare(b);
-const MODELOS = { HMM: 'es-hmm', SVM: 'es-svm' };
-const del = (m) => (m === 'SVM' ? 'de la SVM' : `del ${m}`);
-const elModelo = (m) => (m === 'SVM' ? 'la SVM' : `el ${m}`);
+const MODELOS = { HMM: 'es-hmm', HMM_GMM: 'es-gmm', SVM: 'es-svm', MLP: 'es-mlp' };
+const NOMBRE = { HMM: 'HMM', HMM_GMM: 'HMM-GMM', SVM: 'SVM', MLP: 'MLP' };
+const femenino = (m) => m === 'SVM' || m === 'MLP';
+const del = (m) => (femenino(m) ? `de la ${NOMBRE[m] || m}` : `del ${NOMBRE[m] || m}`);
+const elModelo = (m) => (femenino(m) ? `la ${NOMBRE[m] || m}` : `el ${NOMBRE[m] || m}`);
+// Modelos presentes en un análisis o en una fila de mis_pruebas.csv.
+const votosDe = (a) => [
+  ['HMM', a.hmm?.prediccion, '5 estados, 1 gaussiana'],
+  ['HMM_GMM', a.hmm_gmm?.prediccion, '5 estados, 3 gaussianas'],
+  ['SVM', a.svm?.prediccion, 'resumen en tres tercios'],
+  ['MLP', a.mlp?.prediccion, 'red neuronal 128-64'],
+].filter(([, p]) => p);
+const columnasPrueba = (filas) => ['HMM', 'HMM_GMM', 'SVM', 'MLP'].filter((m) => m === 'HMM' || m === 'SVM' || filas.some((f) => f['prediccion_' + m]));
+const reconocida = (f) => ['HMM', 'HMM_GMM', 'SVM', 'MLP'].some((m) => f['prediccion_' + m]);
 
 const estado = {
   modelos: null, lista: [], corpus: [], resultados: [], ejemplos: [], vista: 'reconocer',
@@ -175,27 +186,29 @@ function pintarResultado() {
   const a = estado.analisis;
   if (!a) return;
   const ref = $('#dicha').value || null;
-  const votos = [
-    ['HMM', a.hmm.prediccion, 'secuencia de 5 estados'],
-    ['SVM', a.svm.prediccion, 'resumen en tres tercios'],
-  ];
+  const votos = votosDe(a);
+  $('#veredicto').style.gridTemplateColumns = `repeat(${votos.length}, 1fr)`;
+  $('#veredicto').classList.toggle('muchos', votos.length > 2);
   $('#veredicto').innerHTML = votos.map(([m, p, sub]) => {
     const cifra = DIGITOS[p];
     const marca = ref ? `<span class="marca-acierto ${p === ref ? 'si' : 'no'}">${p === ref ? 'Acierta' : 'Falla'}</span>` : '';
     return `<div class="voto ${MODELOS[m]}">
-      <div class="modelo">${m} <small>${sub}</small></div>${marca}
+      <div class="modelo">${NOMBRE[m]} <small>${sub}</small></div>${marca}
       <div class="cifra ${cifra === undefined ? 'palabra-larga' : ''}" aria-hidden="true">${cifra ?? esc(p)}</div>
       <div class="nombre">${esc(p)}${glosa(p)}</div></div>`;
   }).join('');
-  const h = a.hmm.prediccion, s = a.svm.prediccion;
+  const lista = (ms) => ms.map(elModelo).join(', ').replace(/, ([^,]*)$/, ' y $1');
+  const todos = votos.length === 2 ? 'Los dos modelos' : `Los ${votos.length} modelos`;
   let mensaje;
   if (ref) {
-    if (h === ref && s === ref) mensaje = `Los dos modelos aciertan: la palabra es «${ref}».`;
-    else if (h === ref) mensaje = `Acierta solo el HMM; la SVM eligió «${s}» en lugar de «${ref}».`;
-    else if (s === ref) mensaje = `Acierta solo la SVM; el HMM eligió «${h}» en lugar de «${ref}».`;
-    else mensaje = `Ninguno acierta. La palabra es «${ref}»: el HMM eligió «${h}» y la SVM «${s}».`;
+    const bien = votos.filter(([, p]) => p === ref).map(([m]) => m);
+    const mal = votos.filter(([, p]) => p !== ref).map(([m, p]) => `${elModelo(m)} eligió «${p}»`);
+    if (!mal.length) mensaje = `${todos} aciertan: la palabra es «${ref}».`;
+    else if (!bien.length) mensaje = `Ninguno acierta. La palabra es «${ref}»: ${mal.join(', ')}.`;
+    else mensaje = `Aciertan ${lista(bien)}; ${mal.join(', ')} en lugar de «${ref}».`;
   } else {
-    mensaje = h === s ? `Los dos modelos eligen «${h}».`
+    const distintas = new Set(votos.map(([, p]) => p));
+    mensaje = distintas.size === 1 ? `${todos} eligen «${votos[0][1]}».`
       : 'Los modelos no coinciden. Escucha la toma e indica la palabra dicha para ver cuál acierta.';
   }
   $('#mensaje').textContent = mensaje;
@@ -328,7 +341,7 @@ async function cargarMisPruebas() {
 function llenarPalabraPruebas() {
   const sel = $('#mp-palabra');
   const voc = vocabulario();
-  const hechas = new Set(mp.filas.filter((f) => f.prediccion_HMM || f.prediccion_SVM).map((f) => f.referencia));
+  const hechas = new Set(mp.filas.filter(reconocida).map((f) => f.referencia));
   const actual = voc.includes(sel.value) ? sel.value : (voc.find((p) => !hechas.has(p)) || voc[0]);
   opciones(sel, voc, actual, (p) => `${p}${hechas.has(p) ? '  (ya grabada)' : ''}`);
 }
@@ -378,8 +391,7 @@ async function guardarPrueba() {
     const marca = (p) => `<span class="${p === referencia ? 'si' : 'no'}">${p === referencia ? '✓' : '✗'}</span>`;
     $('#mp-ultimo').innerHTML = `
       <strong>${esc(r.fila.archivo)}: dijiste «${esc(referencia)}»</strong>
-      <div class="fila"><span class="pred es-hmm">HMM: ${esc(r.fila.prediccion_HMM)} ${marca(r.fila.prediccion_HMM)}</span>
-      <span class="pred es-svm">SVM: ${esc(r.fila.prediccion_SVM)} ${marca(r.fila.prediccion_SVM)}</span></div>
+      <div class="fila">${votosDe(r.analisis).map(([m, p]) => `<span class="pred ${MODELOS[m]}">${NOMBRE[m]}: ${esc(p)} ${marca(p)}</span>`).join(' ')}</div>
       <button class="boton chico" id="mp-ver">Ver análisis completo</button>`;
     $('#mp-ultimo').hidden = false;
     $('#mp-ver').onclick = () => {
@@ -393,8 +405,10 @@ async function guardarPrueba() {
 
 function pintarTablaPruebas() {
   const marca = (p, ref) => (p ? `<span class="pred">${esc(p)} <span class="${p === ref ? 'si' : 'no'}">${p === ref ? '✓' : '✗'}</span></span>` : '<span class="texto-3">sin dato</span>');
+  const cols = columnasPrueba(mp.filas);
+  $('#mp-cabecera').innerHTML = `<th>Palabra</th><th>Archivo</th><th></th>${cols.map((m) => `<th class="${MODELOS[m]}">${NOMBRE[m]}</th>`).join('')}<th>Observación</th><th></th>`;
   $('#mp-tabla').innerHTML = mp.filas.map((f, i) => {
-    const hecha = f.prediccion_HMM || f.prediccion_SVM;
+    const hecha = reconocida(f);
     let accion = '';
     if (f.ruta && !hecha) accion = `<button class="boton chico" data-reconocer="${esc(f.archivo)}">Reconocer</button>`;
     else if (!f.ruta && !hecha) accion = `<button class="boton chico" data-grabar="${esc(f.referencia)}">Grabar</button>`;
@@ -403,15 +417,14 @@ function pintarTablaPruebas() {
       <td><strong>${esc(f.referencia)}</strong></td>
       <td>${esc(f.archivo)}</td>
       <td>${f.ruta ? `<button class="reproducir" data-sonar="${esc(f.ruta)}" aria-label="Escuchar ${esc(f.archivo)}">▶</button>` : ''}</td>
-      <td>${hecha ? marca(f.prediccion_HMM, f.referencia) : ''}</td>
-      <td>${hecha ? marca(f.prediccion_SVM, f.referencia) : ''}</td>
+      ${cols.map((m) => `<td>${hecha ? marca(f['prediccion_' + m], f.referencia) : ''}</td>`).join('')}
       <td><input type="text" data-observacion="${esc(f.archivo)}" value="${esc(f.observacion)}" aria-label="Observación de ${esc(f.archivo)}"></td>
       <td>${accion}</td></tr>`;
-  }).join('') || '<tr><td colspan="7" class="texto-2">mis_pruebas.csv está vacío. La primera toma que guardes crea la tabla.</td></tr>';
-  const validas = mp.filas.filter((f) => f.referencia && (f.prediccion_HMM || f.prediccion_SVM));
+  }).join('') || `<tr><td colspan="${cols.length + 5}" class="texto-2">mis_pruebas.csv está vacío. La primera toma que guardes crea la tabla.</td></tr>`;
+  const validas = mp.filas.filter((f) => f.referencia && reconocida(f));
   const n = validas.length;
   const aciertos = (col) => validas.filter((f) => f[col] === f.referencia).length;
-  $('#resumen-pruebas').innerHTML = n ? ['HMM', 'SVM'].map((m) => `
+  $('#resumen-pruebas').innerHTML = n ? cols.map((m) => `
     <div class="cifra-resumen ${MODELOS[m]}"><strong>${aciertos('prediccion_' + m)} de ${n}</strong><span>aciertos ${del(m)}</span></div>`).join('')
     : '<span class="texto-2">Aún no hay tomas reconocidas.</span>';
 }
@@ -484,6 +497,8 @@ function pintarResultados() {
 
 function coloresMatriz(modelo) {
   const oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
+  if (modelo === 'HMM_GMM') return oscuro ? ['#16302a', '#1f6b57', '#2fa387', '#9fe0cd'] : ['#e4f5f0', '#86d1bd', '#1f8a6f', '#0b4a3a'];
+  if (modelo === 'MLP') return oscuro ? ['#2a1d36', '#5b3a85', '#9466d1', '#d3bcf2'] : ['#f1eafb', '#bfa2e8', '#7a4cc2', '#3d1f6e'];
   if (modelo === 'SVM') return oscuro ? ['#2e2018', '#7a3415', '#d95926', '#f6b493'] : ['#fdeee6', '#f3a27f', '#d4541f', '#7a2b0b'];
   return oscuro ? ['#18263a', '#24528f', '#3987e5', '#9ec5f4'] : ['#e8f1fc', '#86b6ef', '#2a78d6', '#0d366b'];
 }

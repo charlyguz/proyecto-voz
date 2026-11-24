@@ -1,21 +1,21 @@
 {
   "HMM": {
     "N": 1000,
-    "aciertos": 208,
-    "S": 792,
+    "aciertos": 485,
+    "S": 515,
     "D": 0,
     "I": 0,
-    "accuracy": 0.208,
-    "WER": 0.792
+    "accuracy": 0.485,
+    "WER": 0.515
   },
   "HMM_GMM": {
     "N": 1000,
-    "aciertos": 313,
-    "S": 687,
+    "aciertos": 459,
+    "S": 541,
     "D": 0,
     "I": 0,
-    "accuracy": 0.313,
-    "WER": 0.687
+    "accuracy": 0.459,
+    "WER": 0.541
   },
   "SVM": {
     "N": 1000,

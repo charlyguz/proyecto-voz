@@ -6,6 +6,8 @@ Reconocedor de palabras aisladas (dígitos) sin APIs externas ni modelos preentr
 
 - **Cómo usarlo:** [EMPIEZA_AQUI.md](EMPIEZA_AQUI.md)
 - **Qué cambió en la versión 2:** [CAMBIOS_CHARLY.md](CAMBIOS_CHARLY.md)
+- **Informe:** `Informe_tecnico_v2.docx` / `.pdf`
+- **Figuras del informe:** `python graficas_informe.py` (requiere `pip install matplotlib`)
 
 ## Arranque rápido
 

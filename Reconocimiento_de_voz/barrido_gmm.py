@@ -4,11 +4,12 @@ from pathlib import Path
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 from voz import leer_corpus, rasgos
+from acustica import cmvn
 from modelos import ajustar_hmm_gmm, predecir_hmm_gmm
 
 train, test = leer_corpus(Path('datos'))
 ytrain = np.array([p.parent.name for p in train]); ytest = [p.parent.name for p in test]
-xtrain = [rasgos(p) for p in train]; xtest = [rasgos(p) for p in test]
+xtrain = [cmvn(rasgos(p)) for p in train]; xtest = [cmvn(rasgos(p)) for p in test]
 esc = StandardScaler().fit(np.concatenate(xtrain))
 seq = [esc.transform(x) for x in xtrain]; seqt = [esc.transform(x) for x in xtest]
 for k in (1, 2, 3, 4):

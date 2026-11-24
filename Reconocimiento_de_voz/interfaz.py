@@ -29,21 +29,22 @@ import numpy as np
 from scipy.io import wavfile
 from scipy.signal import resample_poly
 
-from acustica import FS, SALTO, espectro, leer, recortar, resumen
-from modelos import predecir_hmm, viterbi
+from acustica import FS, SALTO, cmvn, espectro, leer, recortar, resumen
+from modelos import predecir_hmm, predecir_hmm_gmm, viterbi
 
 RAIZ = Path(__file__).resolve().parent
 WEB = RAIZ / 'interfaz_web'
 MIS_AUDIOS = RAIZ / 'mis_audios'
 MIS_PRUEBAS = RAIZ / 'mis_pruebas.csv'
-CAMPOS = ['archivo', 'referencia', 'prediccion_HMM', 'prediccion_SVM', 'observacion']
+CAMPOS = ['archivo', 'referencia', 'prediccion_HMM', 'prediccion_HMM_GMM', 'prediccion_SVM',
+          'prediccion_MLP', 'observacion']
 PARTICIONES = ('entrenamiento', 'prueba')
 OCULTAS = {'.venv', 'venv', '.git', '__pycache__', 'interfaz_web', 'node_modules'}
 RESERVADAS = OCULTAS | {'mis_audios', 'datos'}
 NOMBRE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_\-]{0,39}$')
 LIMITE_SUBIDA = 40 * 1024 * 1024
-EJEMPLOS = [('datos/prueba/theo/seven/0.wav', 'Los dos modelos aciertan'),
-            ('datos/prueba/lucas/six/10.wav', 'Los modelos no coinciden')]
+EJEMPLOS = [('datos/prueba/theo/seven/0.wav', 'Ejemplo: «seven» de theo'),
+            ('datos/prueba/lucas/nine/10.wav', 'Ejemplo: «nine» de lucas, los modelos no coinciden')]
 TIPOS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
          '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml',
          '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon'}
@@ -166,7 +167,7 @@ def analizar(datos, ruta_modelos, origen=None):
     if len(mfcc) < 5:
         raise Problema('Señal demasiado breve tras el recorte.', 422)
     m = cargar_modelos(ruta_modelos)
-    xs = m['escalador'].transform(mfcc)
+    xs = m['escalador'].transform(cmvn(mfcc) if m.get('cmvn') else mfcc)
     # Las dos predicciones se obtienen con las mismas funciones que usa voz.py reconocer.
     pred_hmm = str(predecir_hmm(xs, m['hmm']))
     puntos_hmm = {str(w): float(viterbi(xs, mod)) for w, mod in m['hmm'].items()}
@@ -177,6 +178,13 @@ def analizar(datos, ruta_modelos, origen=None):
     d = np.atleast_1d(m['svm'].decision_function([r])[0])
     puntos_svm = ({clases[1]: float(d[0]), clases[0]: -float(d[0])} if len(clases) == 2
                   else dict(zip(clases, map(float, d))))
+    # Modelos agregados en la versión 2; los .joblib anteriores no los traen.
+    hmm_gmm = dict(prediccion=str(predecir_hmm_gmm(xs, m['hmm_gmm']))) if 'hmm_gmm' in m else None
+    mlp = None
+    if 'mlp' in m:
+        prob = m['mlp'].predict_proba([r])[0]
+        mlp = dict(prediccion=str(m['mlp'].predict([r])[0]),
+                   puntajes={str(c): float(p) for c, p in zip(m['mlp'].classes_, prob)})
     avisos = []
     if info['pico'] < 0.005:
         avisos.append('Nivel muy bajo: la voz casi no se distingue del ruido.')
@@ -193,7 +201,7 @@ def analizar(datos, ruta_modelos, origen=None):
         recorte=dict(inicio=inicio / FS, fin=fin / FS), salto=SALTO / FS,
         logmel=matriz(logmel), mfcc=matriz(mfcc),
         hmm=dict(prediccion=pred_hmm, puntajes=puntos_hmm, rutas=rutas),
-        svm=dict(prediccion=pred_svm, puntajes=puntos_svm),
+        svm=dict(prediccion=pred_svm, puntajes=puntos_svm), hmm_gmm=hmm_gmm, mlp=mlp,
         advertencias=avisos, archivo=None, referencia=None, hablante=None, nota=None)
     if origen is not None:
         resultado.update(contexto(origen))
@@ -238,14 +246,19 @@ def escribir_mis_pruebas(filas):
                        'repite la acción.', 423) from e
 
 
-def actualizar_fila(archivo, referencia, hmm, svm):
+def predicciones(res):
+    return {f'prediccion_{nombre}': (res.get(clave) or {}).get('prediccion', '')
+            for nombre, clave in (('HMM', 'hmm'), ('HMM_GMM', 'hmm_gmm'), ('SVM', 'svm'), ('MLP', 'mlp'))}
+
+
+def actualizar_fila(archivo, referencia, res):
     filas = leer_mis_pruebas()
     fila = next((f for f in filas if f['archivo'] == archivo), None)
     if fila is None:
         fila = dict.fromkeys(CAMPOS, '')
         fila['archivo'] = archivo
         filas.append(fila)
-    fila.update(referencia=referencia, prediccion_HMM=hmm, prediccion_SVM=svm)
+    fila.update(referencia=referencia, **predicciones(res))
     escribir_mis_pruebas(filas)
     return fila
 
@@ -301,7 +314,7 @@ def api_mis_pruebas_guardar(h, q):
         with (MIS_AUDIOS / archivo).open('xb') as f:
             f.write(wav16)
         res = analizar(wav16, q.get('modelos'), MIS_AUDIOS / archivo)
-        fila = actualizar_fila(archivo, referencia, res['hmm']['prediccion'], res['svm']['prediccion'])
+        fila = actualizar_fila(archivo, referencia, res)
         nota = q.get('observacion', '').strip()
         if nota:
             filas = leer_mis_pruebas()
@@ -318,8 +331,7 @@ def api_mis_pruebas_reconocer(h, q):
     ruta = dentro(f'mis_audios/{archivo}')
     res = analizar(ruta.read_bytes(), datos.get('modelos'), ruta)
     with _cerrojo_archivos:
-        fila = actualizar_fila(archivo, res['referencia'], res['hmm']['prediccion'],
-                               res['svm']['prediccion'])
+        fila = actualizar_fila(archivo, res['referencia'], res)
     return dict(fila=fila, analisis=res)
 
 

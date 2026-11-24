@@ -1,38 +1,38 @@
 {
   "HMM": {
     "N": 1000,
-    "aciertos": 692,
-    "S": 308,
+    "aciertos": 913,
+    "S": 87,
     "D": 0,
     "I": 0,
-    "accuracy": 0.692,
-    "WER": 0.308
+    "accuracy": 0.913,
+    "WER": 0.087
   },
   "HMM_GMM": {
     "N": 1000,
-    "aciertos": 839,
-    "S": 161,
+    "aciertos": 923,
+    "S": 77,
     "D": 0,
     "I": 0,
-    "accuracy": 0.839,
-    "WER": 0.161
+    "accuracy": 0.923,
+    "WER": 0.077
   },
   "SVM": {
     "N": 1000,
-    "aciertos": 796,
-    "S": 204,
+    "aciertos": 837,
+    "S": 163,
     "D": 0,
     "I": 0,
-    "accuracy": 0.796,
-    "WER": 0.204
+    "accuracy": 0.837,
+    "WER": 0.163
   },
   "MLP": {
     "N": 1000,
-    "aciertos": 805,
-    "S": 195,
+    "aciertos": 853,
+    "S": 147,
     "D": 0,
     "I": 0,
-    "accuracy": 0.805,
-    "WER": 0.195
+    "accuracy": 0.853,
+    "WER": 0.147
   }
 }

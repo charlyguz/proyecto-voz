@@ -15,7 +15,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 from sklearn.neural_network import MLPClassifier
 
-from acustica import extraer, resumen
+from acustica import extraer, resumen, cmvn
 from modelos import ajustar_hmm, predecir_hmm, ajustar_hmm_gmm, predecir_hmm_gmm
 
 MODELOS = ('HMM', 'HMM_GMM', 'SVM', 'MLP')
@@ -56,8 +56,9 @@ def experimentar(raiz, salida):
     palabras = sorted(set(ytrain))
     print(f'{len(train)} tomas de entrenamiento. Extrayendo MFCC...', flush=True)
     xtrain = [rasgos(p) for p in train]
-    escalador = StandardScaler().fit(np.concatenate(xtrain))
-    seq = [escalador.transform(x) for x in xtrain]
+    # Los HMM trabajan con MFCC normalizados por grabación (CMVN) y luego estandarizados.
+    escalador = StandardScaler().fit(np.concatenate([cmvn(x) for x in xtrain]))
+    seq = [escalador.transform(cmvn(x)) for x in xtrain]
     hmm = {}
     for palabra in palabras:
         hmm[palabra] = ajustar_hmm([x for x, y in zip(seq, ytrain) if y == palabra])
@@ -77,12 +78,12 @@ def experimentar(raiz, salida):
     filas = []
     for p in test:
         x = rasgos(p)
-        xs, r = escalador.transform(x), resumen(x)
+        xs, r = escalador.transform(cmvn(x)), resumen(x)
         filas.append([p.relative_to(raiz).as_posix(), p.parents[1].name, p.parent.name,
                       predecir_hmm(xs, hmm), predecir_hmm_gmm(xs, hmm_gmm),
                       svm.predict([r])[0], mlp.predict([r])[0]])
     salida.mkdir(parents=True, exist_ok=True)
-    joblib.dump(dict(escalador=escalador, hmm=hmm, hmm_gmm=hmm_gmm, svm=svm, mlp=mlp), salida/'modelos.joblib', compress=3)
+    joblib.dump(dict(escalador=escalador, cmvn=True, hmm=hmm, hmm_gmm=hmm_gmm, svm=svm, mlp=mlp), salida/'modelos.joblib', compress=3)
     guardar_csv(salida/'predicciones.csv', ['archivo','hablante','referencia', *MODELOS], filas)
     verdad = [r[2] for r in filas]
     metricas = {}
@@ -116,7 +117,7 @@ def main():
     else:
         x = rasgos(args.wav)
         m = joblib.load(args.modelos)
-        xs, r = m['escalador'].transform(x), resumen(x)
+        xs, r = m['escalador'].transform(cmvn(x) if m.get('cmvn') else x), resumen(x)
         print('HMM:', predecir_hmm(xs, m['hmm']))
         if 'hmm_gmm' in m:
             print('HMM_GMM:', predecir_hmm_gmm(xs, m['hmm_gmm']))
