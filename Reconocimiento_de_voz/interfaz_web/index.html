@@ -59,7 +59,7 @@
       <div class="vacio" id="resultado-vacio">
         <svg width="64" height="64" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16h3l2-7 4 16 4-20 4 18 3-7h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h3>Todavía no hay audio</h3>
-        <p>Graba un dígito en inglés, abre un archivo o elige una toma del corpus.<br>Aquí verás qué palabra elige cada modelo.</p>
+        <p>Graba una palabra del vocabulario seleccionado, abre un archivo o elige una toma del corpus.<br>Aquí verás qué palabra elige cada modelo.</p>
       </div>
       <div id="resultado-lleno" hidden>
         <div class="veredicto" id="veredicto"></div>
@@ -93,7 +93,7 @@
   <section class="panel cadena" id="cadena" hidden>
     <header>
       <h3>Cómo se procesó la toma</h3>
-      <p>Las mismas etapas que ejecuta <code>voz.py</code>: la señal se recorta por energía, se resume en bandas Mel y se convierte en coeficientes MFCC que leen los dos modelos.</p>
+      <p>Las mismas etapas que ejecuta <code>voz.py</code>: la señal se recorta por energía, se resume en bandas Mel y se convierte en coeficientes MFCC que leen los modelos.</p>
     </header>
     <div class="etapa">
       <span class="paso">1</span>
@@ -180,7 +180,7 @@
   <div class="encabezado-vista">
     <div>
       <h2>Corpus y entrenamiento</h2>
-      <p>Graba un corpus propio con la estructura <code>corpus/partición/voz/palabra/NN.wav</code> y entrena los dos modelos desde cero con el mismo código de <code>voz.py</code>. El corpus original de <code>datos/</code> no se modifica.</p>
+      <p>Graba un corpus propio con la estructura <code>corpus/partición/voz/palabra/NN.wav</code> y entrena los cuatro modelos desde cero con el mismo código de <code>voz.py</code>. El corpus original de <code>datos/</code> no se modifica.</p>
     </div>
   </div>
   <div class="corpus-vista">
@@ -198,8 +198,9 @@
         </div>
         <label class="campo ancho" id="cg-vocab-campo"><span>Vocabulario</span>
           <select id="cg-vocab">
-            <option value="es">Español: cero a nueve</option>
+            <option value="es">Español: cero a diez</option>
             <option value="en">Inglés: zero a nine</option>
+            <option value="corpus" hidden>Palabras ya grabadas</option>
           </select>
         </label>
       </div>

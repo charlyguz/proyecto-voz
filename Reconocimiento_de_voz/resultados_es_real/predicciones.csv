@@ -1,0 +1,12 @@
+archivo,hablante,referencia,HMM,HMM_GMM,SVM,MLP
+prueba/p01/cero/01.wav,p01,cero,cero,cero,cero,cero
+prueba/p01/cinco/01.wav,p01,cinco,cinco,cinco,cinco,cinco
+prueba/p01/cuatro/01.wav,p01,cuatro,cuatro,cuatro,cuatro,cuatro
+prueba/p01/diez/01.wav,p01,diez,diez,diez,diez,diez
+prueba/p01/dos/01.wav,p01,dos,dos,dos,dos,dos
+prueba/p01/nueve/01.wav,p01,nueve,nueve,nueve,nueve,nueve
+prueba/p01/ocho/01.wav,p01,ocho,ocho,ocho,ocho,ocho
+prueba/p01/seis/01.wav,p01,seis,seis,seis,seis,seis
+prueba/p01/siete/01.wav,p01,siete,siete,siete,siete,siete
+prueba/p01/tres/01.wav,p01,tres,tres,tres,tres,tres
+prueba/p01/uno/01.wav,p01,uno,uno,uno,uno,uno

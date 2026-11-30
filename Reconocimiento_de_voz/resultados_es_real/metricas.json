@@ -1,0 +1,38 @@
+{
+  "HMM": {
+    "N": 11,
+    "aciertos": 11,
+    "S": 0,
+    "D": 0,
+    "I": 0,
+    "accuracy": 1.0,
+    "WER": 0.0
+  },
+  "HMM_GMM": {
+    "N": 11,
+    "aciertos": 11,
+    "S": 0,
+    "D": 0,
+    "I": 0,
+    "accuracy": 1.0,
+    "WER": 0.0
+  },
+  "SVM": {
+    "N": 11,
+    "aciertos": 11,
+    "S": 0,
+    "D": 0,
+    "I": 0,
+    "accuracy": 1.0,
+    "WER": 0.0
+  },
+  "MLP": {
+    "N": 11,
+    "aciertos": 11,
+    "S": 0,
+    "D": 0,
+    "I": 0,
+    "accuracy": 1.0,
+    "WER": 0.0
+  }
+}

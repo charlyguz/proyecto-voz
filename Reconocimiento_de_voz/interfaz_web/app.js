@@ -17,7 +17,7 @@ const DIGITOS = {
 };
 const GLOSA = { zero: 'cero', one: 'uno', two: 'dos', three: 'tres', four: 'cuatro', five: 'cinco', six: 'seis', seven: 'siete', eight: 'ocho', nine: 'nueve' };
 const VOCABULARIOS = {
-  es: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'],
+  es: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'],
   en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
 };
 const ordenDigitos = (a, b) => (DIGITOS[a] ?? 99) - (DIGITOS[b] ?? 99) || a.localeCompare(b);
@@ -137,7 +137,7 @@ async function cambiarModelos(ruta) {
 
 // ================================================================ reconocer
 const grabReconocer = crearGrabadora($('#grab-reconocer'), {
-  texto: 'Pulsa el botón y di un dígito en inglés.',
+  texto: 'Pulsa el botón y di una palabra del vocabulario seleccionado.',
   alTerminar: (blob) => analizarBlob(blob, { etiqueta: 'Grabación del micrófono' }).catch(fallo),
   alError: fallo,
 });
@@ -587,7 +587,7 @@ function corpusElegido() {
 }
 
 function vocabCorpus() {
-  return cg.datos?.palabras?.length ? cg.datos.palabras.slice().sort(ordenDigitos) : VOCABULARIOS[$('#cg-vocab').value];
+  return VOCABULARIOS[$('#cg-vocab').value] || cg.datos.palabras.slice().sort(ordenDigitos);
 }
 
 async function cargarCorpus() {
@@ -612,12 +612,17 @@ async function cambiarCorpusGrabacion(reiniciar = true) {
     pref('corpus', $('#cg-corpus').value);
     cg.datos = await api('/api/corpus?' + q({ ruta: $('#cg-corpus').value }));
   }
-  $('#cg-vocab-campo').hidden = Boolean(cg.datos?.palabras?.length);
+  const tienePalabras = Boolean(cg.datos?.palabras?.length);
+  $('#cg-vocab option[value="corpus"]').hidden = !tienePalabras;
+  const guardado = pref('vocab.' + corpusElegido());
+  $('#cg-vocab').value = guardado in VOCABULARIOS ? guardado : (tienePalabras ? 'corpus' : 'es');
   if (reiniciar || !cg.orden.length) nuevaRonda(1);
   pintarConteo();
 }
 
 function nuevaRonda(numero) {
+  cg.blob = null;
+  $('#cg-previa').hidden = true;
   cg.ronda = numero;
   cg.orden = mezclar(vocabCorpus());
   cg.indice = 0;
@@ -669,7 +674,8 @@ async function guardarCorpus() {
       sel.insertAdjacentHTML('afterbegin', `<option value="${esc(corpus)}">${esc(corpus)}</option>`);
       sel.value = corpus;
       $('#cg-nuevo-campo').hidden = true;
-      $('#cg-vocab-campo').hidden = true;
+      pref('vocab.' + corpus, $('#cg-vocab').value);
+      $('#cg-vocab option[value="corpus"]').hidden = false;
       opciones($('#en-datos'), estado.corpus.map((c) => c.ruta), corpus);
       sugerirSalida();
     }
@@ -807,7 +813,11 @@ function conectar() {
 
   $('#cg-corpus').addEventListener('change', () => cambiarCorpusGrabacion().catch(fallo));
   $('#cg-nuevo').addEventListener('change', () => pintarConteo());
-  $('#cg-vocab').addEventListener('change', () => nuevaRonda(1));
+  $('#cg-vocab').addEventListener('change', () => {
+    pref('vocab.' + corpusElegido(), $('#cg-vocab').value);
+    nuevaRonda(1);
+    pintarConteo();
+  });
   $('#cg-guardar').addEventListener('click', guardarCorpus);
   $('#cg-repetir').addEventListener('click', () => { cg.blob = null; $('#cg-previa').hidden = true; grabCorpus.limpiar(); grabCorpus.ponerEstado('Toma descartada. Graba de nuevo.'); });
   $('#cg-saltar').addEventListener('click', () => { $('#cg-previa').hidden = true; cg.blob = null; avanzarConsigna(); });
